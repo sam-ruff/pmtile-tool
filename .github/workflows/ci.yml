@@ -38,7 +38,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          version: 10.34.9
+          version: 12.23.0
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -54,7 +54,7 @@ jobs:
         run: pnpm install --frozen-lockfile && pnpm test:release
 
       - name: Install Rust toolchain
-        run: rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
+        run: rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
 
       - name: Cache cargo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -63,18 +63,18 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-rust-1.100.0-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-rust-1.100.1-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-rust-1.100.0-
+            ${{ runner.os }}-rust-1.100.1-
 
       - name: Formatting
-        run: cargo +1.100.0 fmt --check
+        run: cargo +1.100.1 fmt --check
 
       - name: Clippy
-        run: cargo +1.100.0 clippy --locked --all-targets -- -D warnings
+        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
 
       - name: Unit and integration tests
-        run: cargo +1.100.0 test --locked
+        run: cargo +1.100.1 test --locked
 
       - name: Fetch go-pmtiles for the e2e suite
         run: |
@@ -87,7 +87,7 @@ jobs:
           tar -xzf "$archive" -C bin pmtiles
 
       - name: End-to-end extract pipeline
-        run: cargo +1.100.0 test --locked --test e2e_extract -- --ignored
+        run: cargo +1.100.1 test --locked --test e2e_extract -- --ignored
 
   frontend-tests:
     runs-on: [self-hosted, sophie]
@@ -104,7 +104,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          version: 10.34.9
+          version: 12.23.0
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -148,7 +148,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          version: 10.34.9
+          version: 12.23.0
 
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
