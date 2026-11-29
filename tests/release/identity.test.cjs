@@ -91,3 +91,12 @@ test('toolchain pins agree across CI, the container build and the manifests', ()
   for (const uses of workflow.match(/uses: \S+/g)) assert.match(uses, /@[0-9a-f]{40}$/)
   for (const runner of workflow.match(/runs-on: .+/g)) assert.equal(runner, 'runs-on: [self-hosted, sophie]')
 })
+
+test('lockfiles record the pinned pnpm so frozen installs accept them', () => {
+  const pnpm = JSON.parse(read('package.json')).packageManager.split('@')[1]
+  for (const lockfile of ['pnpm-lock.yaml', 'frontend/pnpm-lock.yaml']) {
+    const header = read(lockfile).split(/^---$/m)[1]
+    assert.ok(header, `${lockfile} has no package manager document`)
+    assert.match(header, new RegExp(`packageManagerDependencies:\\n +pnpm:\\n +specifier: ${pnpm}\\n +version: ${pnpm}\\n`), lockfile)
+  }
+})
