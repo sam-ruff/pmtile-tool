@@ -114,10 +114,18 @@ mod tests {
             parent: None,
             geometry: geojson::Geometry::new_multi_polygon(vec![vec![ring]]),
         };
+        let mut hole = square(31.0, 31.0, 2.0);
+        hole.reverse();
         RegionCatalog::new(vec![
             region("wales", square(10.0, 10.0, 2.0)),
             region("detailed", detailed_ring(5000)),
             region("overlapping", square(0.5, 0.5, 1.0)),
+            Region {
+                id: "donut".into(),
+                name: "DONUT".into(),
+                parent: None,
+                geometry: geojson::Geometry::new_polygon(vec![square(30.0, 30.0, 4.0), hole]),
+            },
         ])
     }
 
@@ -184,6 +192,52 @@ mod tests {
         // The drawn square and "overlapping" merge; Wales stays separate.
         assert_eq!(area.0.len(), 2);
         assert!((area.unsigned_area() - (1.75 + 4.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn region_holes_survive_the_union() {
+        let area =
+            compose_export_area(&catalog(), None, &ids(&["donut"]), &limits()).expect("area");
+        assert_eq!(area.0.len(), 1);
+        assert_eq!(area.0[0].interiors().len(), 1);
+        assert!(area.is_valid());
+        assert!((area.unsigned_area() - 12.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn drawn_shape_fills_a_region_hole() {
+        let drawn = multi(vec![square(30.5, 30.5, 3.0)]);
+        let area = compose_export_area(&catalog(), Some(&drawn), &ids(&["donut"]), &limits())
+            .expect("area");
+        assert_eq!(area.0.len(), 1);
+        assert!(area.0[0].interiors().is_empty());
+        assert!((area.unsigned_area() - 16.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn corner_touching_shapes_stay_valid() {
+        let drawn = multi(vec![square(0.0, 0.0, 1.0), square(1.0, 1.0, 1.0)]);
+        let area = compose_export_area(&catalog(), Some(&drawn), &[], &limits()).expect("area");
+        assert!(area.is_valid());
+        assert!((area.unsigned_area() - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn backtracking_spike_is_dropped() {
+        // A freehand ring that runs out to (0.5, 2) and back along itself.
+        let spiked = geojson::Geometry::new_polygon(vec![vec![
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [1.0, 1.0],
+            [0.5, 1.0],
+            [0.5, 2.0],
+            [0.5, 1.0],
+            [0.0, 1.0],
+            [0.0, 0.0],
+        ]]);
+        let area = compose_export_area(&catalog(), Some(&spiked), &[], &limits()).expect("area");
+        assert!(area.is_valid());
+        assert!((area.unsigned_area() - 1.0).abs() < 1e-9);
     }
 
     #[test]
